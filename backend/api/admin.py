@@ -65,14 +65,35 @@ def resync_all_to_elasticsearch(modeladmin, request, queryset):
     modeladmin.message_user(request, message, messages.SUCCESS)
 
 
+class StaffAutocompleteMixin:
+    """Let any active staff user search this model from autocomplete
+    dropdowns (e.g. the record form's Country / Publisher / Topic pickers).
+
+    Django's autocomplete endpoint requires *view* permission on the related
+    model, which superusers always have but ordinary staff often don't - their
+    dropdowns came back empty (403). This only opens the autocomplete lookup;
+    the model's own admin pages still follow the user's real permissions."""
+
+    def has_view_permission(self, request, obj=None):
+        match = getattr(request, "resolver_match", None)
+        if (
+            match is not None
+            and match.url_name == "autocomplete"
+            and request.user.is_active
+            and request.user.is_staff
+        ):
+            return True
+        return super().has_view_permission(request, obj)
+
+
 @admin.register(Project)
-class ProjectAdmin(admin.ModelAdmin):
+class ProjectAdmin(StaffAutocompleteMixin, admin.ModelAdmin):
     list_display = ["project_name", "project_code"]
     search_fields = ["project_name", "project_code", "comments"]
 
 
 @admin.register(Contact)
-class ContactAdmin(admin.ModelAdmin):
+class ContactAdmin(StaffAutocompleteMixin, admin.ModelAdmin):
     list_display = ["lastname", "firstname", "email", "position", "organization", "organisation_names"]
     search_fields = ["firstname", "lastname", "email", "organization"]
 
@@ -85,7 +106,7 @@ class ContactAdmin(admin.ModelAdmin):
 
 
 @admin.register(Country)
-class CountryAdmin(admin.ModelAdmin):
+class CountryAdmin(StaffAutocompleteMixin, admin.ModelAdmin):
     list_display = [
         "short_name",
         "long_name",
@@ -99,13 +120,13 @@ class CountryAdmin(admin.ModelAdmin):
 
 
 @admin.register(CoordinateReferenceSystem)
-class CoordinateReferenceSystemAdmin(admin.ModelAdmin):
+class CoordinateReferenceSystemAdmin(StaffAutocompleteMixin, admin.ModelAdmin):
     list_display = ["crs_value", "crs_description"]
     search_fields = ["crs_value", "crs_description"]
 
 
 @admin.register(Organisation)
-class OrganisationAdmin(admin.ModelAdmin):
+class OrganisationAdmin(StaffAutocompleteMixin, admin.ModelAdmin):
     list_display = ["name", "website", "email", "contact_count"]
     search_fields = ["name"]
     filter_horizontal = ["contacts"]
@@ -119,7 +140,7 @@ class OrganisationAdmin(admin.ModelAdmin):
 
 
 @admin.register(Topic)
-class TopicAdmin(admin.ModelAdmin):
+class TopicAdmin(StaffAutocompleteMixin, admin.ModelAdmin):
     list_display = ["id", "topic_value"]
     search_fields = ["topic_value"]
 
@@ -131,19 +152,19 @@ class KeywordAdmin(admin.ModelAdmin):
 
 
 @admin.register(SpatialRepresentationType)
-class SpatialRepresentationTypeAdmin(admin.ModelAdmin):
+class SpatialRepresentationTypeAdmin(StaffAutocompleteMixin, admin.ModelAdmin):
     list_display = ["id", "spatial_representation_type_value"]
     search_fields = ["spatial_representation_type_value"]
 
 
 @admin.register(DataType)
-class DataTypeAdmin(admin.ModelAdmin):
+class DataTypeAdmin(StaffAutocompleteMixin, admin.ModelAdmin):
     list_display = ["id", "data_type_value"]
     search_fields = ["data_type_value"]
 
 
 @admin.register(MetadataType)
-class MetadataTypeAdmin(admin.ModelAdmin):
+class MetadataTypeAdmin(StaffAutocompleteMixin, admin.ModelAdmin):
     list_display = ["id", "metadata_type_value"]
     search_fields = ["metadata_type_value"]
 
